@@ -221,8 +221,16 @@ app.post('/api/recommend', async (req, res) => {
       filteredPhones = activePhones;
     }
 
+    // Step 2.5: Apply strict budget filter
+    let finalPhones = filteredPhones.filter(phone => phone.basePriceEgp <= budgetVal);
+
+    // Fallback to all filtered phones if no phone matches the budget
+    if (finalPhones.length === 0) {
+      finalPhones = filteredPhones;
+    }
+
     // Step 3: Scoring Algorithm
-    const scoredList = filteredPhones.map(phone => {
+    const scoredList = finalPhones.map(phone => {
       let score = 0;
       const matchReasonsEn = [];
       const matchReasonsAr = [];
