@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mobile Picker - Egyptian Mobile Recommendations</title>
+  <!-- Google Fonts: Cairo for Arabic, Outfit for English -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header: Language & Theme Controls -->
+    <header class="app-header">
+      <div class="brand-logo">
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="5" y="2" width="14" height="20" rx="3" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 18H12.01" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+          <path d="M9 5H15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-name" data-en="MobilePicker" data-ar="موبايل بيكر">MobilePicker</span>
+      </div>
+      <div class="header-controls">
+        <button id="boycott-toggle" class="btn btn-secondary btn-boycott" data-en="🇵🇸 Boycott Mode: OFF" data-ar="🇵🇸 وضع المقاطعة: مقفول">
+          🇵🇸 Boycott Mode: OFF
+        </button>
+        <button id="lang-toggle" class="btn btn-secondary">
+          <span class="lang-text">عربي</span>
+        </button>
+        <button id="theme-toggle" class="btn btn-icon" aria-label="Toggle Theme">
+          <svg class="theme-icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg class="theme-icon moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Welcome / Hero Screen -->
+      <section id="welcome-screen" class="card active">
+        <h1 class="hero-title" data-en="Find Your Perfect Smartphone in Egypt" data-ar="لاقي الموبايل المناسب ليك في مصر">Find Your Perfect Smartphone in Egypt</h1>
+        <p class="hero-subtitle" data-en="Get customized, live-analyzed recommendations from the Egyptian market based on your budget, usage, and preferences. Brand-new mobiles only." data-ar="هنجيبلك ترشيحات مخصصة ومحدثة من السوق المصري على حسب ميزانيتك واستخدامك وتفضيلاتك. موبايلات زيرو جديدة بس.">Get customized, live-analyzed recommendations from the Egyptian market based on your budget, usage, and preferences. Brand-new mobiles only.</p>
+        <button id="start-btn" class="btn btn-primary btn-large" data-en="Start Questionnaire" data-ar="يلا نبدأ">Start Questionnaire</button>
+      </section>
+
+      <!-- Questionnaire Screen -->
+      <section id="questionnaire-screen" class="card" style="display: none;">
+        <!-- Progress Bar -->
+        <div class="progress-container">
+          <div class="progress-bar-wrapper">
+            <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
+          </div>
+          <div class="progress-labels">
+            <span id="question-index" class="progress-text">Question 1 of 7</span>
+            <span id="progress-percentage" class="progress-text">14%</span>
+          </div>
+        </div>
+
+        <!-- Question Slider Container -->
+        <div class="questions-wrapper">
+          <!-- Question 1: Use Case -->
+          <div class="question-step active" data-step="1">
+            <h2 class="question-title" data-en="What will you primarily use the phone for?" data-ar="هتستخدم الموبايل في إيه أكتر حاجة؟">What will you primarily use the phone for?</h2>
+            <div class="options-grid">
+              <label class="option-card">
+                <input type="radio" name="useCase" value="photography" checked>
+                <div class="option-content">
+                  <span class="option-icon">📷</span>
+                  <span class="option-label" data-en="Photography & Videography" data-ar="التصوير والصور والفيديوهات">Photography & Videography</span>
+                </div>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="useCase" value="gaming">
+                <div class="option-content">
+                  <span class="option-icon">🎮</span>
+                  <span class="option-label" data-en="Gaming & Heavy Apps" data-ar="ألعاب وجيمنج وتطبيقات تقيلة">Gaming & Heavy Apps</span>
+                </div>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="useCase" value="work">
+                <div class="option-content">
+                  <span class="option-icon">💼</span>
+                  <span class="option-label" data-en="Business & Multitasking" data-ar="الشغل وإنجاز المهام">Business & Multitasking</span>
+                </div>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="useCase" value="personal">
+                <div class="option-content">
+                  <span class="option-icon">📱</span>
+                  <span class="option-label" data-en="Daily Personal Use" data-ar="استخدام شخصي يومي عادي">Daily Personal Use</span>
+                </div>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="useCase" value="other" id="usecase-other-radio">
+                <div class="option-content">
+                  <span class="option-icon">⚙️</span>
+                  <span class="option-label" data-en="Other" data-ar="حاجة تانية">Other</span>
+                </div>
+              </label>
+            </div>
+            <!-- Custom Input for Other Use Case -->
+            <div id="usecase-custom-container" class="custom-input-group" style="display: none;">
+              <label for="usecase-custom-input" data-en="Please specify your use case:" data-ar="اكتب استخدامك هنا:">Please specify your use case:</label>
+              <input type="text" id="usecase-custom-input" class="form-input" placeholder="e.g. Watching movies, Reading" data-en-placeholder="e.g. Watching movies" data-ar-placeholder="مثلاً: فرجة على أفلام، قراءة كتب...">
+            </div>
+          </div>
+
+          <!-- Question 2: Color Preference -->
+          <div class="question-step" data-step="2">
+            <h2 class="question-title" data-en="Select your preferred color scheme:" data-ar="اختار اللون اللي على ذوقك:">Select your preferred color scheme:</h2>
+            <div class="options-grid">
+              <label class="option-card color-card black-chip">
+                <input type="radio" name="color" value="black" checked>
+                <div class="option-content">
+                  <span class="color-preview" style="background-color: #121212; border: 1px solid #555;"></span>
+                  <span class="option-label" data-en="Matte / Dark Black" data-ar="أسود مطفي / غامق">Matte / Dark Black</span>
+                </div>
+              </label>
+              <label class="option-card color-card white-chip">
+                <input type="radio" name="color" value="white">
+                <div class="option-content">
+                  <span class="color-preview" style="background-color: #ffffff; border: 1px solid #ccc;"></span>
+                  <span class="option-label" data-en="White / Ceramic" data-ar="أبيض سيراميك">White / Ceramic</span>
+                </div>
+              </label>
+              <label class="option-card color-card gold-chip">
+                <input type="radio" name="color" value="gold">
+                <div class="option-content">
+                  <span class="color-preview" style="background-color: #dfba73;"></span>
+                  <span class="option-label" data-en="Gold / Champagne" data-ar="ذهبي">Gold / Champagne</span>
+                </div>
+              </label>
+              <label class="option-card color-card blue-chip">
+                <input type="radio" name="color" value="blue">
+                <div class="option-content">
+                  <span class="color-preview" style="background-color: #3b82f6;"></span>
+                  <span class="option-label" data-en="Ocean Blue" data-ar="أزرق">Ocean Blue</span>
+                </div>
+              </label>
+              <label class="option-card color-card green-chip">
+                <input type="radio" name="color" value="green">
+                <div class="option-content">
+                  <span class="color-preview" style="background-color: #10b981;"></span>
+                  <span class="option-label" data-en="Emerald Green" data-ar="أخضر">Emerald Green</span>
+                </div>
+              </label>
+              <label class="option-card color-card other-chip">
+                <input type="radio" name="color" value="other" id="color-other-radio">
+                <div class="option-content">
+                  <span class="color-preview" style="background: linear-gradient(45deg, red, orange, yellow, green, blue, violet);"></span>
+                  <span class="option-label" data-en="Other" data-ar="حاجة تانية">Other</span>
+                </div>
+              </label>
+            </div>
+            <!-- Custom Input for Other Color -->
+            <div id="color-custom-container" class="custom-input-group" style="display: none;">
+              <label for="color-custom-input" data-en="Please specify preferred color:" data-ar="اكتب اللون اللي بتفضله:">Please specify preferred color:</label>
+              <input type="text" id="color-custom-input" class="form-input" placeholder="e.g. Purple, Silver, Yellow" data-en-placeholder="e.g. Purple, Silver" data-ar-placeholder="مثلاً: بنفسجي، فضي...">
+            </div>
+          </div>
+
+          <!-- Question 3: Priority (Battery vs Performance) -->
+          <div class="question-step" data-step="3">
+            <h2 class="question-title" data-en="What is more critical for your daily usage?" data-ar="إيه الأهم بالنسبة لك في استخدامك اليومي؟">What is more critical for your daily usage?</h2>
+            <div class="options-grid">
+              <label class="option-card">
+                <input type="radio" name="priority" value="battery" checked>
+                <div class="option-content">
+                  <span class="option-icon">🔋</span>
+                  <span class="option-label" data-en="Longer Battery Life" data-ar="بطارية تقعد وقت أطول">Longer Battery Life</span>
+                  <span class="option-subtext" data-en="Prioritizes large mAh battery and energy efficiency." data-ar="عشان تختار موبايل بطاريته كبيرة وبتوفر في الشحن.">Prioritizes large mAh battery and energy efficiency.</span>
+                </div>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="priority" value="performance">
+                <div class="option-content">
+                  <span class="option-icon">⚡</span>
+                  <span class="option-label" data-en="High Processing Speed" data-ar="أداء عالي ومعالج سريع">High Processing Speed</span>
+                  <span class="option-subtext" data-en="Prioritizes fast gaming chips and quick app loads." data-ar="عشان המوبايل يكون سريع في الألعاب وميهنجش معاك.">Prioritizes fast gaming chips and quick app loads.</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Question 4: Privacy vs Open Ecosystem -->
+          <div class="question-step" data-step="4">
+            <h2 class="question-title" data-en="What software ecosystem fits your style?" data-ar="إيه نظام التشغيل اللي يريحك أكتر؟">What software ecosystem fits your style?</h2>
+            <div class="options-grid">
+              <label class="option-card">
+                <input type="radio" name="ecosystem" value="security" checked>
+                <div class="option-content">
+                  <span class="option-icon">🛡️</span>
+                  <span class="option-label" data-en="More Security & Support" data-ar="أمان عالي وتحديثات مستمرة">More Security & Support</span>
+                  <span class="option-subtext" data-en="Focuses on secure storage (Knox/iOS) and years of system updates." data-ar="بيركز على حماية بياناتك وتحديثات نظام تعيش معاك سنين.">Focuses on secure storage (Knox/iOS) and years of system updates.</span>
+                </div>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="ecosystem" value="sharing">
+                <div class="option-content">
+                  <span class="option-icon">🔌</span>
+                  <span class="option-label" data-en="More Sharing & Customization" data-ar="سهولة نقل ملفات ونظام مفتوح">More Sharing & Customization</span>
+                  <span class="option-subtext" data-en="Prefers expandable storage, IR Blaster, ultra-fast chargers, and custom files." data-ar="عشان تركب كارت ميموري براحتك، شاحن سريع جداً، وريموت للأجهزة المنزلية (IR).">Prefers expandable storage, IR Blaster, ultra-fast chargers, and custom files.</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Question 5: Excluded Brands (Checkboxes) -->
+          <div class="question-step" data-step="5">
+            <h2 class="question-title" data-en="Select any companies you DO NOT prefer (disliked brands):" data-ar="اختار الماركات اللي مش حاببها عشان نستبعدها:">Select any companies you DO NOT prefer (disliked brands):</h2>
+            <p class="question-desc" data-en="We will filter out recommendations from these manufacturers." data-ar="مش هنعرضلك أي موبايلات تبع الشركات دي.">We will filter out recommendations from these manufacturers.</p>
+            <div class="checkbox-grid">
+              <label class="checkbox-card">
+                <input type="checkbox" name="dislikedBrands" value="Apple">
+                <div class="checkbox-content">
+                  <span class="checkbox-label">Apple (آبل)</span>
+                </div>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="dislikedBrands" value="Samsung">
+                <div class="checkbox-content">
+                  <span class="checkbox-label">Samsung (سامسونج)</span>
+                </div>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="dislikedBrands" value="Xiaomi">
+                <div class="checkbox-content">
+                  <span class="checkbox-label">Xiaomi / Poco (شاومي)</span>
+                </div>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="dislikedBrands" value="Oppo">
+                <div class="checkbox-content">
+                  <span class="checkbox-label">Oppo (أوبو)</span>
+                </div>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="dislikedBrands" value="Realme">
+                <div class="checkbox-content">
+                  <span class="checkbox-label">Realme (ريلمي)</span>
+                </div>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="dislikedBrands" value="Infinix">
+                <div class="checkbox-content">
+                  <span class="checkbox-label">Infinix (إنفينيكس)</span>
+                </div>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="dislikedBrands" value="Vivo">
+                <div class="checkbox-content">
+                  <span class="checkbox-label">Vivo (فيفو)</span>
+                </div>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="dislikedBrands" value="Tecno">
+                <div class="checkbox-content">
+                  <span class="checkbox-label">Tecno (تكنو)</span>
+                </div>
+              </label>
+              <label class="checkbox-card">
+                <input type="checkbox" name="dislikedBrands" value="Honor">
+                <div class="checkbox-content">
+                  <span class="checkbox-label">Honor (هونر)</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Question 6: Payment Method (Cash vs Installments) -->
+          <div class="question-step" data-step="6">
+            <h2 class="question-title" data-en="How do you plan to purchase the phone?" data-ar="ناوي تشتري الموبايل إزاي؟">How do you plan to purchase the phone?</h2>
+            <div class="options-grid split-2">
+              <label class="option-card">
+                <input type="radio" name="paymentMethod" value="cash" checked>
+                <div class="option-content">
+                  <span class="option-icon">💵</span>
+                  <span class="option-label" data-en="Cash Payment" data-ar="كاش">Cash Payment</span>
+                  <span class="option-subtext" data-en="Standard price calculation without any finance interests." data-ar="حساب السعر الإجمالي العادي من غير أي فوائد.">Standard price calculation without any finance interests.</span>
+                </div>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="paymentMethod" value="installments" id="payment-installment-radio">
+                <div class="option-content">
+                  <span class="option-icon">💳</span>
+                  <span class="option-label" data-en="Installments (Monthly Plans)" data-ar="تقسيط (دفعات شهرية)">Installments (Monthly Plans)</span>
+                  <span class="option-subtext" data-en="Calculate estimated monthly costs over custom months." data-ar="نحسبلك القسط الشهري التقريبي على كذا شهر.">Calculate estimated monthly costs over custom months.</span>
+                </div>
+              </label>
+            </div>
+            <!-- Dynamic Installment Term Dropdown -->
+            <div id="installment-term-container" class="custom-input-group" style="display: none; margin-top: 1.5rem;">
+              <label for="installment-term-select" data-en="Select installment duration (Months):" data-ar="اختار مدة التقسيط (بالشهور):">Select installment duration (Months):</label>
+              <select id="installment-term-select" class="form-select">
+                <option value="6" data-en="6 Months" data-ar="6 شهور">6 Months</option>
+                <option value="12" selected data-en="12 Months (Recommended)" data-ar="12 شهر (موصى به)">12 Months (Recommended)</option>
+                <option value="18" data-en="18 Months" data-ar="18 شهر">18 Months</option>
+                <option value="24" data-en="24 Months" data-ar="24 شهر">24 Months</option>
+                <option value="36" data-en="36 Months" data-ar="36 شهر">36 Months</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Question 7: Budget in EGP -->
+          <div class="question-step" data-step="7">
+            <h2 class="question-title" data-en="What is your maximum budget?" data-ar="ميزانيتك كام بالكتير؟">What is your maximum budget?</h2>
+            
+            <div class="budget-input-wrapper">
+              <div class="input-egp-container">
+                <input type="number" id="budget-input" class="form-input budget-input-box" min="5000" step="500" value="15000" placeholder="Min 5,000 EGP" data-en-placeholder="Min 5,000 EGP" data-ar-placeholder="أقل حاجة 5000 جنيه">
+                <span class="egp-label" data-en="EGP" data-ar="جنيه">EGP</span>
+              </div>
+              <input type="range" id="budget-slider" class="range-slider" min="5000" max="100000" step="500" value="15000">
+              <div class="range-bounds">
+                <span class="bound-val">5,000 EGP</span>
+                <span class="bound-val">100,000 EGP</span>
+              </div>
+            </div>
+
+            <!-- Validation and Info Warnings -->
+            <div class="info-alert info-budget">
+              <span class="alert-icon">ℹ️</span>
+              <p class="alert-text" data-en="Smartphone recommendations are only based on brand-new mobiles. Recommendations are unavailable for budgets under 5,000 EGP." data-ar="ترشيحاتنا للموبايلات الجديدة زيرو بس. ومفيش موبايلات جديدة متوفرة بأقل من 5000 جنيه.">Smartphone recommendations are only based on brand-new mobiles. Recommendations are unavailable for budgets under 5,000 EGP.</p>
+            </div>
+            
+            <div id="budget-error" class="error-alert" style="display: none;">
+              <span class="alert-icon">⚠️</span>
+              <p id="budget-error-text" class="alert-text"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="questionnaire-actions">
+          <button id="back-btn" class="btn btn-secondary" style="display: none;" data-en="Back" data-ar="رجعني ورا">Back</button>
+          <button id="next-btn" class="btn btn-primary" data-en="Next" data-ar="التالي">Next</button>
+        </div>
+      </section>
+
+      <!-- Analyzing / Loading Screen -->
+      <section id="loading-screen" class="card loading-card" style="display: none;">
+        <div class="loader-spinner"></div>
+        <h2 id="loading-status" data-en="Analyzing your preferences..." data-ar="بنشوف إجاباتك وبنحللها...">Analyzing your preferences...</h2>
+        <div class="loading-progress-bar-wrapper">
+          <div id="loading-progress" class="loading-progress" style="width: 10%;"></div>
+        </div>
+        <p class="loading-details" id="loading-detail-text" data-en="Searching the Egyptian mobile database..." data-ar="بندور في أسعار الموبايلات في السوق المصري دلوقتي...">Searching the Egyptian mobile database...</p>
+      </section>
+
+      <!-- Recommendations / Results Screen -->
+      <section id="results-screen" class="results-container" style="display: none;">
+        <div class="card result-card primary-result-card">
+          <div class="recommendation-badge" data-en="Top Match Recommendation" data-ar="ده أفضل موبايل مناسب ليك">Top Match Recommendation</div>
+          
+          <div class="result-header-layout">
+            <div class="result-avatar">
+              <span id="res-brand-logo" class="brand-avatar-text">S</span>
+            </div>
+            <div class="result-titles">
+              <h2 id="res-model-name">Samsung Galaxy A55 5G</h2>
+              <p class="res-brand" id="res-brand-name">Brand: Samsung</p>
+            </div>
+            <div class="result-price-box">
+              <div class="price-value" id="res-price-cash">20,500 EGP</div>
+              <div class="price-label-sub" id="res-price-type" data-en="Cash Price" data-ar="سعر الكاش">Cash Price</div>
+              <!-- Installment badge -->
+              <div id="res-installment-details" class="installment-badge" style="display: none;">
+                <span class="inst-val" id="res-inst-val">1,250 EGP</span> / <span class="inst-term" id="res-inst-term" data-en="month" data-ar="كل شهر">month</span>
+                <div class="inst-totals" id="res-inst-total">Est. Total: 22,140 EGP (12 Months)</div>
+              </div>
+            </div>
+          </div>
+
+          <hr class="divider">
+
+          <!-- Specifications Grid -->
+          <div class="specs-grid">
+            <h3 class="section-title" data-en="Specifications Highlights" data-ar="أهم المواصفات">Specifications Highlights</h3>
+            <div class="specs-list">
+              <div class="spec-item">
+                <span class="spec-icon">📱</span>
+                <div class="spec-info">
+                  <span class="spec-label" data-en="Screen" data-ar="الشاشة">Screen</span>
+                  <span class="spec-val" id="spec-screen">-</span>
+                </div>
+              </div>
+              <div class="spec-item">
+                <span class="spec-icon">⚙️</span>
+                <div class="spec-info">
+                  <span class="spec-label" data-en="Processor" data-ar="المعالج">Processor</span>
+                  <span class="spec-val" id="spec-cpu">-</span>
+                </div>
+              </div>
+              <div class="spec-item">
+                <span class="spec-icon">📷</span>
+                <div class="spec-info">
+                  <span class="spec-label" data-en="Camera" data-ar="الكاميرا">Camera</span>
+                  <span class="spec-val" id="spec-camera">-</span>
+                </div>
+              </div>
+              <div class="spec-item">
+                <span class="spec-icon">🔋</span>
+                <div class="spec-info">
+                  <span class="spec-label" data-en="Battery & Power" data-ar="البطارية والشحن">Battery & Power</span>
+                  <span class="spec-val" id="spec-battery">-</span>
+                </div>
+              </div>
+              <div class="spec-item">
+                <span class="spec-icon">💾</span>
+                <div class="spec-info">
+                  <span class="spec-label" data-en="Storage" data-ar="المساحة والتخزين">Storage</span>
+                  <span class="spec-val" id="spec-storage">-</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <hr class="divider">
+
+          <!-- Match Reasons -->
+          <div class="reasons-box">
+            <h3 class="section-title" data-en="Why This Matches Your Answers" data-ar="الموبايل ده مناسب ليك عشان:">Why This Matches Your Answers</h3>
+            <ul id="res-match-reasons" class="reasons-list">
+              <!-- Dynamically populated -->
+            </ul>
+          </div>
+
+          <!-- Purchase and External Links -->
+          <div class="ecom-links-box">
+            <h3 class="section-title" data-en="Verify Live Availability & Buy" data-ar="دور عليه واشتريه من هنا:">Verify Live Availability & Buy</h3>
+            <div class="links-buttons">
+              <a href="#" id="search-amazon" target="_blank" class="btn btn-secondary btn-ecom">
+                <span class="ecom-icon">📦</span>
+                <span data-en="Search Amazon Egypt" data-ar="شوفه على أمازون مصر">Search Amazon Egypt</span>
+              </a>
+              <a href="#" id="search-raya" target="_blank" class="btn btn-secondary btn-ecom">
+                <span class="ecom-icon">🛒</span>
+                <span data-en="Search Raya Shop" data-ar="شوفه على راية شوب">Search Raya Shop</span>
+              </a>
+              <a href="#" id="search-google" target="_blank" class="btn btn-primary btn-ecom">
+                <span class="ecom-icon">🔍</span>
+                <span data-en="Search on Google Egypt" data-ar="ابحث عنه على جوجل مصر">Search on Google Egypt</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Store Locator Section -->
+        <div class="card locator-card">
+          <div class="locator-header">
+            <span class="locator-badge-icon">📍</span>
+            <h2 data-en="Find Nearest Stores in Egypt" data-ar="فروع قريبة منك في مصر">Find Nearest Stores in Egypt</h2>
+          </div>
+          <p class="locator-desc" data-en="Locate official centers and retailers that carry this brand nearby." data-ar="اعرف الفروع والمحلات القريبة منك اللي بتبيع الماركة دي.">Locate official centers and retailers that carry this brand nearby.</p>
+
+          <div class="locator-controls">
+            <button id="get-location-btn" class="btn btn-primary">
+              <span class="gps-icon">🛰️</span>
+              <span data-en="Detect My Current Location" data-ar="حدد مكاني بالـ GPS دلوقتي">Detect My Current Location</span>
+            </button>
+            <div class="manual-region-wrapper">
+              <label for="region-select" data-en="Or Select Governorate/Region:" data-ar="أو اختار المحافظة بنفسك:">Or Select Governorate/Region:</label>
+              <select id="region-select" class="form-select">
+                <option value="" data-en="-- Select Region --" data-ar="-- اختار المحافظة --">-- Select Region --</option>
+                <option value="Cairo" data-en="Cairo (القاهرة)" data-ar="القاهرة">Cairo (القاهرة)</option>
+                <option value="Giza" data-en="Giza (الجيزة)" data-ar="الجيزة">Giza (الجيزة)</option>
+                <option value="Alexandria" data-en="Alexandria (الإسكندرية)" data-ar="الإسكندرية">Alexandria (الإسكندرية)</option>
+                <option value="Dakahlia" data-en="Dakahlia (الدقهلية)" data-ar="الدقهلية">Dakahlia (الدقهلية)</option>
+                <option value="Gharbia" data-en="Gharbia (الغربية)" data-ar="الغربية">Gharbia (الغربية)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="locator-loading" class="locator-status-text" style="display: none;" data-en="Fetching location and calculating distances..." data-ar="بنشوف مكانك فين وبنحسب المسافة للفروع...">Fetching location and calculating distances...</div>
+          <div id="locator-error" class="error-alert" style="display: none;">
+            <span class="alert-icon">⚠️</span>
+            <p id="locator-error-text" class="alert-text"></p>
+          </div>
+
+          <!-- Store Branches Result list -->
+          <div class="stores-list-wrapper">
+            <div id="stores-list" class="stores-layout-grid">
+              <!-- Store items will be injected here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Alternatives list -->
+        <div class="alternatives-wrapper">
+          <h3 class="section-title main-alt-title" data-en="Other Matching Alternatives" data-ar="بدائل تانية ممتازة ومناسبة ليك">Other Matching Alternatives</h3>
+          <div id="alternatives-list" class="alternatives-grid">
+            <!-- Alternates injected here -->
+          </div>
+        </div>
+
+        <div class="results-actions">
+          <button id="reset-btn" class="btn btn-primary btn-large" data-en="Start New Search" data-ar="ابدأ بحث جديد">Start New Search</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p data-en="© 2026 MobilePicker Egypt. Brand new devices analysis. Session storage active." data-ar="© 2026 موبايل بيكر مصر. بنرشح موبايلات زيرو جديدة بس.">© 2026 MobilePicker Egypt. Brand new devices analysis. Session storage active.</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

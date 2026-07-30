@@ -1,0 +1,9 @@
+node_modules/
+npm-debug.log
+app.log
+history.md
+.git/
+.gitignore
+.dockerignore
+Dockerfile
+.env
