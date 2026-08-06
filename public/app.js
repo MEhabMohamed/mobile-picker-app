@@ -5,9 +5,9 @@ let locationCoords = null;
 let boycottMode = false;
 
 // Target backend port 8080 if not served by backend directly
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port === '8080'
-  ? ''
-  : 'http://localhost:8080';
+const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? (window.location.port === '8080' ? '' : 'http://localhost:8080')
+  : (window.location.protocol === 'file:' ? 'http://localhost:8080' : '');
 
 
 // DOM Elements
