@@ -3,6 +3,7 @@ let currentStep = 1;
 let currentLang = 'en';
 let locationCoords = null;
 let boycottMode = false;
+let lastRecommendationData = null;
 
 // Target backend port 8080 if not served by backend directly
 const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
@@ -187,6 +188,9 @@ function toggleLanguage() {
   currentLang = currentLang === 'en' ? 'ar' : 'en';
   sessionStorage.setItem('preferredLang', currentLang);
   applyTranslations();
+  if (lastRecommendationData) {
+    renderResults(lastRecommendationData);
+  }
 }
 
 function loadSavedLanguage() {
@@ -583,6 +587,7 @@ async function fetchRecommendations(silentUpdate = false) {
     }
 
     const data = await response.json();
+    lastRecommendationData = data;
     renderResults(data);
     
     if (!silentUpdate) {
@@ -704,7 +709,7 @@ function renderResults(data) {
             <div class="alt-title">${altName}</div>
             <div style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">${alt.brand}</div>
           </div>
-          <div style="text-align:right;">
+          <div class="alt-price-block">
             <div class="alt-price">${altPriceVal}</div>
             ${installmentLine}
           </div>
@@ -718,7 +723,8 @@ function renderResults(data) {
       alternativesList.appendChild(altCard);
     });
   } else {
-    alternativesList.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:var(--text-secondary);" data-en="No alternative models found." data-ar="لا توجد هواتف بديلة متوفرة.">No alternative models found.</p>`;
+    const noAltText = isAr ? "لا توجد هواتف بديلة متوفرة." : "No alternative models found.";
+    alternativesList.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:var(--text-secondary);">${noAltText}</p>`;
   }
 
   // Render Store Locator branches
@@ -738,7 +744,8 @@ function renderStores(stores, isGeolocated) {
   }
 
   if (filteredStores.length === 0) {
-    storesList.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:var(--text-secondary);" data-en="No branches found for this brand in the selected region." data-ar="لم يتم العثور على فروع لهذه الماركة في المنطقة المحددة.">No branches found for this brand in the selected region.</p>`;
+    const noStoresText = isAr ? "لم يتم العثور على فروع لهذه الماركة في المنطقة المحددة." : "No branches found for this brand in the selected region.";
+    storesList.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:var(--text-secondary);">${noStoresText}</p>`;
     return;
   }
 
@@ -767,6 +774,7 @@ function renderStores(stores, isGeolocated) {
 
 // Start Over / Reset State
 function startOver() {
+  lastRecommendationData = null;
   sessionStorage.removeItem('mobilePickerState');
   currentStep = 1;
   locationCoords = null;

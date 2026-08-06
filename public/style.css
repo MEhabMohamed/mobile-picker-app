@@ -970,6 +970,13 @@ html[dir="rtl"] .store-distance-badge {
   gap: 0.5rem;
 }
 
+.alt-price-block {
+  text-align: right;
+}
+html[dir="rtl"] .alt-price-block {
+  text-align: left;
+}
+
 .alt-title {
   font-size: 1.2rem;
   font-weight: 700;
