@@ -259,8 +259,8 @@ app.post('/api/recommend', async (req, res) => {
       }
 
       // Use Case Matching
-      const userUseCase = useCase === 'other' ? customUseCase.toLowerCase() : useCase.toLowerCase();
-      const hasDirectUseCase = phone.useCases.includes(useCase);
+      const userUseCase = (useCase === 'other' ? (customUseCase || '') : (useCase || '')).toLowerCase();
+      const hasDirectUseCase = Boolean(useCase && phone.useCases.includes(useCase));
       const containsKeywords = phone.useCases.some(uc => userUseCase.includes(uc)) || 
                                (useCase === 'work' && phone.useCases.includes('work')) || 
                                (useCase === 'personal' && phone.useCases.includes('personal'));
@@ -276,8 +276,8 @@ app.post('/api/recommend', async (req, res) => {
       }
 
       // Color Preference Matching
-      const targetColor = color === 'other' ? customColor.toLowerCase() : color.toLowerCase();
-      const hasColor = phone.colors.includes(targetColor);
+      const targetColor = (color === 'other' ? (customColor || '') : (color || '')).toLowerCase();
+      const hasColor = Boolean(targetColor && phone.colors.includes(targetColor));
       if (hasColor) {
         score += 15;
         matchReasonsEn.push(`Available in your preferred color (${color}).`);
@@ -316,15 +316,33 @@ app.post('/api/recommend', async (req, res) => {
       };
     });
 
-    // Sort: highest score first. If scores are tied, sort by cheapest price.
+    // Sort: nearest to budget first. If distances to budget are tied, sort by highest score.
     scoredList.sort((a, b) => {
-      if (b.score !== a.score) return b.score - a.score;
-      return a.basePriceEgp - b.basePriceEgp;
+      const distA = Math.abs(a.basePriceEgp - budgetVal);
+      const distB = Math.abs(b.basePriceEgp - budgetVal);
+      if (distA !== distB) return distA - distB;
+      return b.score - a.score;
     });
 
-    // Top recommended choices
+    // Top recommended choices: nearest to budget as primary, and the others as alternatives
     const primaryRecommendation = scoredList[0];
-    const alternatives = scoredList.slice(1, 4); // return next 3 nearest choices
+    if (primaryRecommendation) {
+      // Highlight that it is the nearest match to the budget
+      const budgetIndexEn = primaryRecommendation.matchReasonsEn.indexOf("Fits within your budget.");
+      if (budgetIndexEn !== -1) {
+        primaryRecommendation.matchReasonsEn[budgetIndexEn] = "Closest match to your specified budget.";
+      } else {
+        primaryRecommendation.matchReasonsEn.unshift("Closest match to your specified budget.");
+      }
+
+      const budgetIndexAr = primaryRecommendation.matchReasonsAr.indexOf("سعره مناسب لميزانيتك المحددة.");
+      if (budgetIndexAr !== -1) {
+        primaryRecommendation.matchReasonsAr[budgetIndexAr] = "أقرب ترشيح لميزانيتك المحددة.";
+      } else {
+        primaryRecommendation.matchReasonsAr.unshift("أقرب ترشيح لميزانيتك المحددة.");
+      }
+    }
+    const alternatives = scoredList.slice(1); // return all other suggestions
 
     // Calculate Installments if applicable
     const applyInstallmentCalculations = (phoneItem) => {

@@ -37,3 +37,9 @@ This file tracks the design choices and step-by-step implementations used during
   - Managed pagination steps and state storage inside `sessionStorage` (supporting instant session recovery on page refresh).
   - Integrated the HTML5 Geolocation API (`navigator.geolocation.getCurrentPosition`) to forward user GPS coordinates to the server.
   - Linked global browser listeners (`error`, `unhandledrejection`) to log client errors automatically via the server `/api/log` POST route.
+
+## Step 4: Budget-Proximity Recommendation Sorting (2026-09-29)
+- Updated backend recommendation engine (`server.js`) to sort candidates primarily by proximity to the user's budget.
+- Selected the mobile device closest to the budget as the main/primary recommendation (`recommendation`).
+- Ranked all remaining matching devices in the alternatives list (`alternatives`) in order of budget proximity.
+- Enhanced match reason explanations to explicitly indicate that the primary choice is the closest match to the user's specified budget.
