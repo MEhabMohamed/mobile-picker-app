@@ -15,7 +15,7 @@ const env = {
   cors: { origins: parseOrigins(process.env.CORS_ORIGINS) },
   gemini: {
     apiKey: (process.env.GEMINI_API_KEY || '').trim(),
-    model: (process.env.GEMINI_MODEL || 'gemini-3.8-flash').trim(),
+    model: (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim(),
     cacheTtlSeconds: parseInt(process.env.GEMINI_CACHE_TTL_SECONDS || '1800', 10) || 1800,
   },
 };

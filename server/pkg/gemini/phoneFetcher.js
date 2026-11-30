@@ -3,17 +3,40 @@ const { GoogleGenAI } = require('@google/genai');
 const { cacheProvider } = require('../../lib/cache/init');
 const { writeLog } = require('../../lib/core');
 
+// Fastest active Gemini Flash models first for low-latency page loads
 const DEFAULT_MODELS = [
-  'gemini-3.8-flash',
-  'gemini-3.7-flash',
-  'gemini-3.6-flash',
   'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-3.6-flash',
+  'gemini-3.8-flash',
 ];
 
 const CACHE_TTL_SECONDS = Math.max(
   60,
   parseInt(process.env.GEMINI_CACHE_TTL_SECONDS || '1800', 10) || 1800
 );
+
+// Fast L1 in-memory TTL cache so repeat queries / GPS re-sorts are instant even without Redis
+const memoryCache = new Map();
+const MAX_MEMORY_CACHE_ENTRIES = 100;
+
+function getFromMemoryCache(key) {
+  const entry = memoryCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    memoryCache.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function setInMemoryCache(key, value) {
+  if (memoryCache.size >= MAX_MEMORY_CACHE_ENTRIES) {
+    const oldestKey = memoryCache.keys().next().value;
+    if (oldestKey) memoryCache.delete(oldestKey);
+  }
+  memoryCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_SECONDS * 1000 });
+}
 
 function getModelsToTry() {
   const configured = (process.env.GEMINI_MODEL || '').trim();
@@ -45,7 +68,7 @@ function buildCacheKey(preferences) {
     .update(JSON.stringify(normalized))
     .digest('hex')
     .slice(0, 24);
-  return `mobilepicker:gemini:phones:v1:${hash}`;
+  return `mobilepicker:gemini:phones:v2:${hash}`;
 }
 
 function extractJsonObject(rawText) {
@@ -148,6 +171,27 @@ function sanitizePhone(raw, index, preferences) {
   };
 }
 
+function sanitizeStore(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const nameEn = String(raw.nameEn || '').trim();
+  const nameAr = String(raw.nameAr || nameEn).trim();
+  const lat = Number(raw.lat);
+  const lon = Number(raw.lon);
+  if (!nameEn || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+
+  return {
+    nameEn,
+    nameAr,
+    brand: String(raw.brand || 'All').trim(),
+    lat,
+    lon,
+    regionEn: String(raw.regionEn || 'Cairo').trim(),
+    regionAr: String(raw.regionAr || 'القاهرة').trim(),
+    addressEn: String(raw.addressEn || '').trim(),
+    addressAr: String(raw.addressAr || raw.addressEn || '').trim(),
+  };
+}
+
 function buildPrompt(preferences) {
   const effectiveUseCase =
     preferences.useCase === 'other' && preferences.customUseCase
@@ -164,89 +208,80 @@ function buildPrompt(preferences) {
     excluded.push('Apple');
   }
 
-  return `You are an expert smartphone market analyst for Egypt (Mobizil, Raya Shop, B.TECH, Dream 2000, 2B, Amazon Egypt).
-Find and recommend 5 real, currently available BRAND-NEW (never used/refurbished) smartphones in the Egyptian market that best match the user's preferences.
+  return `Egyptian smartphone market analyst. Recommend 4 real BRAND-NEW smartphones in Egypt + 8 real Egyptian retail store branches (across Cairo, Giza, Alexandria, Dakahlia, Gharbia) that sell them.
 
-User Preferences:
-- Maximum Budget: ${preferences.budget} EGP (brand-new official/retail Egypt market price)
-- Primary Use Case: ${effectiveUseCase}
+Preferences:
+- Max Budget: ${preferences.budget} EGP (brand-new only, >= 5000 EGP)
+- Use Case: ${effectiveUseCase}
 - Preferred Color: ${effectiveColor}
-- Top Priority: ${preferences.priority === 'battery' ? 'Longer Battery Life' : 'High Processing Speed / Performance'}
-- Ecosystem Preference: ${preferences.ecosystem === 'sharing' ? 'Open Ecosystem / Sharing & Customization (expandable storage, fast charging, IR blaster)' : 'Security & Long-term Software Support'}
-- Excluded / Disliked Brands (MUST NOT include any of these): ${excluded.length > 0 ? excluded.join(', ') : 'None'}
-- Boycott Mode: ${preferences.boycottMode ? 'ON (strictly exclude Apple)' : 'OFF'}
+- Priority: ${preferences.priority === 'battery' ? 'Battery' : 'Performance'}
+- Ecosystem: ${preferences.ecosystem === 'sharing' ? 'Open/Sharing' : 'Security/Updates'}
+- Excluded Brands (DO NOT include): ${excluded.length > 0 ? excluded.join(', ') : 'None'}
+- Boycott Mode: ${preferences.boycottMode ? 'ON (exclude Apple & Tradeline)' : 'OFF'}
 
-Rules:
-1. Return ONLY real smartphones sold brand-new in Egypt with realistic current EGP prices close to or under ${preferences.budget} EGP (at least 5,000 EGP).
-2. NEVER include any phone from the excluded brands list.
-3. Order the array from the #1 best overall match first, followed by 4 strong alternatives.
-4. Provide accurate, real technical specifications in BOTH English (specsEn) and natural Egyptian Arabic (specsAr).
-5. Provide 2-4 concise, specific match reasons per phone in BOTH English (matchReasonsEn) and natural Egyptian Arabic (matchReasonsAr).
-6. Return STRICTLY valid JSON (no prose outside JSON) matching this exact schema:
+Return STRICT JSON only, concise values, ordered best match first:
 {
   "phones": [
     {
-      "id": "brand-model-slug",
-      "brand": "Samsung",
-      "modelEn": "Exact English Model Name",
-      "modelAr": "اسم الموديل بالعربي",
+      "id": "slug",
+      "brand": "Brand",
+      "modelEn": "Model Name",
+      "modelAr": "الاسم بالعربي",
       "basePriceEgp": 18500,
-      "useCases": ["photography", "gaming", "work", "personal"],
-      "colors": ["black", "blue", "white"],
-      "priority": "battery or performance",
-      "security": "security or sharing",
-      "specsEn": {
-        "screen": "Size, panel type, refresh rate",
-        "cpu": "Exact chipset name",
-        "camera": "Rear camera setup",
-        "battery": "Capacity mAh and charging wattage",
-        "storage": "RAM / Storage options"
-      },
-      "specsAr": {
-        "screen": "تفاصيل الشاشة بالعربي",
-        "cpu": "تفاصيل المعالج بالعربي",
-        "camera": "تفاصيل الكاميرا بالعربي",
-        "battery": "تفاصيل البطارية والشحن بالعربي",
-        "storage": "الرام والمساحة بالعربي"
-      },
-      "matchReasonsEn": [
-        "Specific reason 1",
-        "Specific reason 2"
-      ],
-      "matchReasonsAr": [
-        "سبب مناسب بالعامية المصرية 1",
-        "سبب مناسب بالعامية المصرية 2"
-      ]
+      "useCases": ["gaming"],
+      "colors": ["black"],
+      "priority": "performance",
+      "security": "sharing",
+      "specsEn": {"screen":"","cpu":"","camera":"","battery":"","storage":""},
+      "specsAr": {"screen":"","cpu":"","camera":"","battery":"","storage":""},
+      "matchReasonsEn": ["short reason 1", "short reason 2"],
+      "matchReasonsAr": ["سبب مختصر بالمصري 1", "سبب مختصر بالمصري 2"]
+    }
+  ],
+  "stores": [
+    {
+      "nameEn": "Raya Shop - New Cairo",
+      "nameAr": "راية شوب - التجمع الخامس",
+      "brand": "All",
+      "lat": 30.0275,
+      "lon": 31.3995,
+      "regionEn": "Cairo",
+      "regionAr": "القاهرة",
+      "addressEn": "Downtown Mall, New Cairo",
+      "addressAr": "داون تاون مول، التجمع الخامس"
     }
   ]
-}`;
+}
+Use regionEn values from: Cairo, Giza, Alexandria, Dakahlia, Gharbia.`;
 }
 
 async function generateWithFallback(ai, prompt) {
   const models = getModelsToTry();
+  const useSearchGrounding = String(process.env.GEMINI_USE_SEARCH_GROUNDING || '').toLowerCase() === 'true';
   let lastError = null;
 
   for (const model of models) {
-    // Attempt 1: Google Search grounding for live Egyptian market prices & latest models
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: prompt,
-        config: {
-          tools: [{ googleSearch: {} }],
-          temperature: 0.2,
-        },
-      });
-      const text = response.text;
-      if (text && text.trim()) {
-        return { text, model, grounded: true };
+    if (useSearchGrounding) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            tools: [{ googleSearch: {} }],
+            temperature: 0.2,
+          },
+        });
+        const text = response.text;
+        if (text && text.trim()) {
+          const parsed = extractJsonObject(text);
+          return { parsed, model, grounded: true };
+        }
+      } catch (err) {
+        writeLog('WARN', 'GEMINI_GROUNDED', `Grounded call failed on ${model}: ${err.message}`);
+        lastError = err;
       }
-    } catch (err) {
-      writeLog('WARN', 'GEMINI_GROUNDED', `Grounded call failed on ${model}: ${err.message}`);
-      lastError = err;
     }
 
-    // Attempt 2: Direct structured JSON mode on the same model
     try {
       const response = await ai.models.generateContent({
         model,
@@ -254,11 +289,13 @@ async function generateWithFallback(ai, prompt) {
         config: {
           responseMimeType: 'application/json',
           temperature: 0.2,
+          maxOutputTokens: 4096,
         },
       });
       const text = response.text;
       if (text && text.trim()) {
-        return { text, model, grounded: false };
+        const parsed = extractJsonObject(text);
+        return { parsed, model, grounded: false };
       }
     } catch (err) {
       writeLog('WARN', 'GEMINI_JSON', `JSON call failed on ${model}: ${err.message}`);
@@ -278,12 +315,21 @@ async function fetchPhonesFromGemini(preferences) {
   }
 
   const cacheKey = buildCacheKey(preferences);
+
+  // L1 in-memory cache check (<1ms)
+  const memCached = getFromMemoryCache(cacheKey);
+  if (memCached) {
+    return { ...memCached, cache: 'MEM_HIT' };
+  }
+
+  // L2 Redis cache check (fails open immediately if offline)
   try {
     const cached = await cacheProvider.get(cacheKey);
     if (cached) {
       const parsedCache = JSON.parse(cached);
       if (Array.isArray(parsedCache.phones) && parsedCache.phones.length > 0) {
-        return { ...parsedCache, cache: 'HIT' };
+        setInMemoryCache(cacheKey, parsedCache);
+        return { ...parsedCache, cache: 'REDIS_HIT' };
       }
     }
   } catch {
@@ -292,9 +338,8 @@ async function fetchPhonesFromGemini(preferences) {
 
   const ai = new GoogleGenAI({ apiKey });
   const prompt = buildPrompt(preferences);
-  const { text, model, grounded } = await generateWithFallback(ai, prompt);
+  const { parsed, model, grounded } = await generateWithFallback(ai, prompt);
 
-  const parsed = extractJsonObject(text);
   const rawList = Array.isArray(parsed) ? parsed : parsed.phones;
   if (!Array.isArray(rawList) || rawList.length === 0) {
     throw new Error('Gemini returned an empty smartphone list.');
@@ -314,13 +359,21 @@ async function fetchPhonesFromGemini(preferences) {
     throw new Error('No valid smartphones remained after filtering Gemini results.');
   }
 
+  const rawStores = Array.isArray(parsed.stores) ? parsed.stores : [];
+  const stores = rawStores
+    .map(sanitizeStore)
+    .filter(Boolean)
+    .filter((s) => !preferences.boycottMode || (!s.nameEn.toLowerCase().includes('tradeline') && s.brand.toLowerCase() !== 'apple'));
+
   const result = {
     phones,
+    stores,
     model,
     grounded,
     fetchedAt: new Date().toISOString(),
   };
 
+  setInMemoryCache(cacheKey, result);
   cacheProvider.set(cacheKey, JSON.stringify(result), CACHE_TTL_SECONDS).catch(() => {});
   return { ...result, cache: 'MISS' };
 }

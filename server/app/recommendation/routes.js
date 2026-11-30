@@ -1,6 +1,6 @@
 const { Router } = require('express');
 const { fetchPhonesFromGemini } = require('../../pkg/gemini/phoneFetcher');
-const { stores, getDistanceKm } = require('../../pkg/geo/haversine');
+const { getDistanceKm } = require('../../pkg/geo/haversine');
 const { fetchLivePrices } = require('../../pkg/scraper/priceScraper');
 const { writeLog, createRateLimiter } = require('../../lib/core');
 
@@ -45,8 +45,12 @@ recommendationRouter.post('/recommend', async (req, res) => {
     });
 
     const livePhones = geminiResult.phones;
-    const searchQuery = `${useCase === 'other' ? customUseCase : useCase} mobile egypt price`;
-    const scrapResult = await fetchLivePrices(searchQuery, livePhones);
+    const enableScraper = String(process.env.ENABLE_PRICE_SCRAPER || '').toLowerCase() === 'true';
+    let scrapResult = { updates: {}, status: 'skipped' };
+    if (enableScraper) {
+      const searchQuery = `${useCase === 'other' ? customUseCase : useCase} mobile egypt price`;
+      scrapResult = await fetchLivePrices(searchQuery, livePhones);
+    }
     const activePhones = livePhones.map((p) => (
       scrapResult.updates[p.id]
         ? { ...p, basePriceEgp: scrapResult.updates[p.id], isLivePrice: true }
@@ -106,7 +110,9 @@ recommendationRouter.post('/recommend', async (req, res) => {
     const alternatives = paymentMethod === 'installments' ? scoredList.slice(1).map(withInstallment) : scoredList.slice(1);
 
     const recBrand = primary ? primary.brand.toLowerCase() : 'all';
-    let brandStores = stores.filter((s) => s.brand.toLowerCase() === recBrand || s.brand.toLowerCase() === 'all');
+    const liveStores = Array.isArray(geminiResult.stores) ? geminiResult.stores : [];
+    let brandStores = liveStores.filter((s) => s.brand.toLowerCase() === recBrand || s.brand.toLowerCase() === 'all');
+    if (brandStores.length === 0) brandStores = liveStores;
     if (boycottMode) brandStores = brandStores.filter((s) => !s.nameEn.toLowerCase().includes('tradeline') && s.brand.toLowerCase() !== 'apple');
 
     const userLat = parseFloat(latitude);

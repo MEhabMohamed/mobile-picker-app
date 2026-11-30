@@ -6,7 +6,9 @@ const redisClient = new Redis({
   port: parseInt(process.env.REDIS_PORT || '6379', 10),
   password: process.env.REDIS_PASSWORD || undefined,
   lazyConnect: true,
-  maxRetriesPerRequest: 3,
+  enableOfflineQueue: false,
+  connectTimeout: 1000,
+  maxRetriesPerRequest: 1,
 });
 
 redisClient.on('error', (err) => console.error('[redis] Error:', err.message));
