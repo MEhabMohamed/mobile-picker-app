@@ -1,3 +1,4 @@
+require('dotenv').config();
 const { createApp } = require('./server/app');
 const { env, writeLog } = require('./server/lib/core');
 

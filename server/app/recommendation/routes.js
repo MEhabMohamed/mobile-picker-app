@@ -1,5 +1,5 @@
 const { Router } = require('express');
-const { phones } = require('../../../phones');
+const { fetchPhonesFromGemini } = require('../../pkg/gemini/phoneFetcher');
 const { stores, getDistanceKm } = require('../../pkg/geo/haversine');
 const { fetchLivePrices } = require('../../pkg/scraper/priceScraper');
 const { writeLog, createRateLimiter } = require('../../lib/core');
@@ -29,12 +29,29 @@ recommendationRouter.post('/recommend', async (req, res) => {
       });
     }
 
-    const searchQuery = `${useCase === 'other' ? customUseCase : useCase} mobile egypt price`;
-    const scrapResult = await fetchLivePrices(searchQuery, phones);
-    const activePhones = phones.map((p) => (scrapResult.updates[p.id] ? { ...p, basePriceEgp: scrapResult.updates[p.id], isLivePrice: true } : { ...p }));
-
-    const normalizedDislikes = Array.isArray(dislikedBrands) ? dislikedBrands.map((b) => String(b).toLowerCase().trim()) : [];
+    const normalizedDislikes = Array.isArray(dislikedBrands) ? dislikedBrands.map((b) => String(b).toLowerCase().trim()).filter(Boolean) : [];
     if (boycottMode && !normalizedDislikes.includes('apple')) normalizedDislikes.push('apple');
+
+    const geminiResult = await fetchPhonesFromGemini({
+      useCase,
+      customUseCase,
+      color,
+      customColor,
+      priority,
+      ecosystem,
+      dislikedBrands: normalizedDislikes,
+      budget: budgetVal,
+      boycottMode: Boolean(boycottMode),
+    });
+
+    const livePhones = geminiResult.phones;
+    const searchQuery = `${useCase === 'other' ? customUseCase : useCase} mobile egypt price`;
+    const scrapResult = await fetchLivePrices(searchQuery, livePhones);
+    const activePhones = livePhones.map((p) => (
+      scrapResult.updates[p.id]
+        ? { ...p, basePriceEgp: scrapResult.updates[p.id], isLivePrice: true }
+        : { ...p, isLivePrice: true }
+    ));
 
     let filteredPhones = activePhones.filter((phone) => !normalizedDislikes.includes(phone.brand.toLowerCase()));
     if (filteredPhones.length === 0) filteredPhones = activePhones;
@@ -42,28 +59,26 @@ recommendationRouter.post('/recommend', async (req, res) => {
     let finalPhones = filteredPhones.filter((phone) => phone.basePriceEgp <= budgetVal);
     if (finalPhones.length === 0) finalPhones = filteredPhones;
 
-    const scoredList = finalPhones.map((phone) => {
-      let score = 0;
-      const matchReasonsEn = [];
-      const matchReasonsAr = [];
+    const scoredList = finalPhones.map((phone, index) => {
+      let score = Math.max(0, 20 - index * 3);
+      const matchReasonsEn = Array.isArray(phone.matchReasonsEn) ? [...phone.matchReasonsEn] : [];
+      const matchReasonsAr = Array.isArray(phone.matchReasonsAr) ? [...phone.matchReasonsAr] : [];
       if (phone.basePriceEgp <= budgetVal) {
         score += 30;
-        matchReasonsEn.push('Fits within your budget.');
-        matchReasonsAr.push('سعره مناسب لميزانيتك المحددة.');
+        if (matchReasonsEn.length === 0) matchReasonsEn.push('Fits within your budget.');
+        if (matchReasonsAr.length === 0) matchReasonsAr.push('سعره مناسب لميزانيتك المحددة.');
       } else {
         const diff = (phone.basePriceEgp - budgetVal) / budgetVal;
         score += diff <= 0.1 ? 15 : diff <= 0.25 ? 5 : -20;
       }
-      if (useCase && phone.useCases.includes(useCase)) {
+      if (useCase && Array.isArray(phone.useCases) && phone.useCases.includes(useCase)) {
         score += 25;
-        matchReasonsEn.push(`Optimized for ${useCase} usage.`);
-        matchReasonsAr.push('ممتاز ومناسب لاستخدامك الأساسي.');
+        if (matchReasonsEn.length === 0) matchReasonsEn.push(`Optimized for ${useCase} usage.`);
+        if (matchReasonsAr.length === 0) matchReasonsAr.push('ممتاز ومناسب لاستخدامك الأساسي.');
       }
       const targetColor = (color === 'other' ? customColor : color || '').toLowerCase();
-      if (targetColor && phone.colors.includes(targetColor)) {
+      if (targetColor && Array.isArray(phone.colors) && phone.colors.includes(targetColor)) {
         score += 15;
-        matchReasonsEn.push(`Available in your preferred color (${color}).`);
-        matchReasonsAr.push(`موجود باللون اللي بتحبه (${color}).`);
       }
       if (phone.priority === priority) score += 15;
       if (phone.security === ecosystem) score += 15;
@@ -71,8 +86,10 @@ recommendationRouter.post('/recommend', async (req, res) => {
     });
 
     scoredList.sort((a, b) => {
-      const distDiff = Math.abs(a.basePriceEgp - budgetVal) - Math.abs(b.basePriceEgp - budgetVal);
-      return distDiff !== 0 ? distDiff : b.score - a.score;
+      const aWithin = a.basePriceEgp <= budgetVal ? 0 : 1;
+      const bWithin = b.basePriceEgp <= budgetVal ? 0 : 1;
+      if (aWithin !== bWithin) return aWithin - bWithin;
+      return b.score - a.score;
     });
 
     const term = Math.max(1, Math.min(60, parseInt(installmentTerm, 10) || 12));
@@ -106,7 +123,10 @@ recommendationRouter.post('/recommend', async (req, res) => {
 
     return res.json({
       success: true,
-      liveStatus: scrapResult.status,
+      liveStatus: scrapResult.status === 'success' ? 'gemini-live+scraper' : 'gemini-live',
+      aiModel: geminiResult.model,
+      aiGrounded: geminiResult.grounded,
+      aiCache: geminiResult.cache,
       paymentMethod,
       recommendation: primary,
       alternatives,
@@ -115,9 +135,14 @@ recommendationRouter.post('/recommend', async (req, res) => {
     });
   } catch (err) {
     writeLog('ERROR', 'RECOMMEND_ENDPOINT', err.message, err.stack);
-    return res.status(500).json({
-      errorEn: 'An error occurred during mobile recommendation analysis.',
-      errorAr: 'حصل مشكلة في السيرفر أثناء تحليل واختيار الموبايل.',
+    const status = err.statusCode && err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 500;
+    return res.status(status).json({
+      errorEn: status === 503
+        ? 'Live Gemini smartphone fetcher is not configured. Please set GEMINI_API_KEY in .env.'
+        : 'An error occurred during live mobile recommendation analysis.',
+      errorAr: status === 503
+        ? 'خدمة البحث المباشر بـ Gemini مش مفعلة. تأكد من إضافة GEMINI_API_KEY في ملف .env.'
+        : 'حصل مشكلة في السيرفر أثناء تحليل واختيار الموبايل بشكل مباشر.',
     });
   }
 });

@@ -1,3 +1,4 @@
+require('dotenv').config();
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -12,6 +13,11 @@ const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: parseInt(process.env.PORT || '8080', 10),
   cors: { origins: parseOrigins(process.env.CORS_ORIGINS) },
+  gemini: {
+    apiKey: (process.env.GEMINI_API_KEY || '').trim(),
+    model: (process.env.GEMINI_MODEL || 'gemini-3.8-flash').trim(),
+    cacheTtlSeconds: parseInt(process.env.GEMINI_CACHE_TTL_SECONDS || '1800', 10) || 1800,
+  },
 };
 
 const LOG_FILE = path.join(__dirname, '../../app.log');
